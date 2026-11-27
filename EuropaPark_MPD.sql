@@ -1,7 +1,14 @@
 -- Europa-Park - Module 162 - MPD (MySQL 8.0.16+ / InnoDB)
--- Script généré depuis la modélisation ; 37 tables en 3NF.
+-- Script généré depuis la modélisation ; 38 tables en 3NF.
+-- Réexécutable : la base europapark est supprimée puis recréée.
+-- Ordre d'exécution : EuropaPark_MPD.sql, EuropaPark_donnees_carte.sql, puis EuropaPark_jeu_essai.sql (facultatif).
 
-CREATE DATABASE IF NOT EXISTS europapark CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4;
+SET @ancien_sql_notes = @@sql_notes;
+SET sql_notes = 0;
+DROP DATABASE IF EXISTS europapark;
+SET sql_notes = @ancien_sql_notes;
+CREATE DATABASE europapark CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE europapark;
 
 CREATE TABLE pays (
@@ -27,40 +34,41 @@ CREATE TABLE quartier (
   code_quartier VARCHAR(3) NOT NULL COMMENT 'Code du quartier sur la carte',
   nom_quartier VARCHAR(60) NOT NULL COMMENT 'Nom du quartier',
   type_quartier ENUM('Pays','Région','Thématique','Logistique') NOT NULL COMMENT 'Nature du quartier',
-  wifi_quartier TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Wi-Fi couvrant tout le quartier',
+  wifi_quartier BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Wi-Fi couvrant tout le quartier',
   id_pays INT UNSIGNED NULL COMMENT 'Clé étrangère issue de REPRESENTER',
   CONSTRAINT pk_quartier PRIMARY KEY (id_quartier),
   CONSTRAINT uq_quartier_code_quartier UNIQUE (code_quartier),
-  CONSTRAINT fk_quartier_id_pays FOREIGN KEY (id_pays) REFERENCES pays (id_pays)
+  CONSTRAINT fk_quartier_id_pays FOREIGN KEY (id_pays) REFERENCES pays (id_pays),
+  CONSTRAINT ck_quartier_1 CHECK ((type_quartier = 'Pays') = (id_pays IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Quartier thématique du parc';
 
-CREATE TABLE hotel (
-  id_hotel INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant de l''hébergement',
-  nom_hotel VARCHAR(80) NOT NULL COMMENT 'Nom de l''hébergement',
+CREATE TABLE hebergement (
+  id_hebergement INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant de l''hébergement',
+  nom_hebergement VARCHAR(80) NOT NULL COMMENT 'Nom de l''hébergement',
   type_hebergement ENUM('Hôtel','Resort et camping') NOT NULL COMMENT 'Type d''hébergement',
   nb_etoiles TINYINT UNSIGNED NULL COMMENT 'Nombre d''étoiles',
-  superior TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Mention Superior',
-  theme_hotel VARCHAR(80) NULL COMMENT 'Thème de l''hébergement',
-  CONSTRAINT pk_hotel PRIMARY KEY (id_hotel),
-  CONSTRAINT uq_hotel_nom_hotel UNIQUE (nom_hotel),
-  CONSTRAINT ck_hotel_1 CHECK (nb_etoiles IS NULL OR nb_etoiles BETWEEN 1 AND 5)
+  superior BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Mention Superior',
+  theme_hebergement VARCHAR(80) NULL COMMENT 'Thème de l''hébergement',
+  CONSTRAINT pk_hebergement PRIMARY KEY (id_hebergement),
+  CONSTRAINT uq_hebergement_nom_hebergement UNIQUE (nom_hebergement),
+  CONSTRAINT ck_hebergement_1 CHECK (nb_etoiles IS NULL OR nb_etoiles BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Hébergement du parc (hôtel, Silver Lake City)';
 
 CREATE TABLE lieu (
   id_lieu INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du lieu',
   numero_carte SMALLINT UNSIGNED NULL COMMENT 'Numéro sur la carte',
   nom_lieu VARCHAR(120) NOT NULL COMMENT 'Nom du lieu',
-  wifi_lieu TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Wi-Fi disponible sur le lieu',
-  reserve_clients_hotel TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Réservé aux clients des hôtels',
+  wifi_lieu BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Wi-Fi disponible sur le lieu',
+  reserve_residents BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Réservé aux résidents des hébergements',
   points_junior SMALLINT UNSIGNED NULL COMMENT 'Points Junior Club gagnés par passage',
   id_quartier INT UNSIGNED NULL COMMENT 'Clé étrangère issue de CONTENIR',
-  id_hotel INT UNSIGNED NULL COMMENT 'Clé étrangère issue de ABRITER',
+  id_hebergement INT UNSIGNED NULL COMMENT 'Clé étrangère issue de ABRITER',
   CONSTRAINT pk_lieu PRIMARY KEY (id_lieu),
   CONSTRAINT uq_lieu_1 UNIQUE (id_quartier, numero_carte),
   CONSTRAINT fk_lieu_id_quartier FOREIGN KEY (id_quartier) REFERENCES quartier (id_quartier),
-  CONSTRAINT fk_lieu_id_hotel FOREIGN KEY (id_hotel) REFERENCES hotel (id_hotel),
-  CONSTRAINT ck_lieu_1 CHECK ((id_quartier IS NULL) <> (id_hotel IS NULL))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tout point exploité du parc ou d''un hôtel (super-type de ATTRACTION et INFRASTRUCTURE)';
+  CONSTRAINT fk_lieu_id_hebergement FOREIGN KEY (id_hebergement) REFERENCES hebergement (id_hebergement),
+  CONSTRAINT ck_lieu_1 CHECK ((id_quartier IS NULL) <> (id_hebergement IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tout point exploité du parc ou d''un hébergement (super-type de ATTRACTION et INFRASTRUCTURE)';
 
 CREATE TABLE type_attraction (
   id_type_attraction INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du type d''attraction',
@@ -75,7 +83,7 @@ CREATE TABLE ligne_transport (
   mode_transport ENUM('Train','Monorail') NOT NULL COMMENT 'Mode de transport',
   CONSTRAINT pk_ligne_transport PRIMARY KEY (id_ligne),
   CONSTRAINT uq_ligne_transport_nom_ligne UNIQUE (nom_ligne)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Ligne interne reliant plusieurs stations (EP-Express, Panorama Train, Monorail)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Ligne interne reliant plusieurs stations (EP-Express, Panoramabahn, Monorail)';
 
 CREATE TABLE attraction (
   id_lieu INT UNSIGNED NOT NULL COMMENT 'Identifiant hérité de LIEU',
@@ -84,7 +92,7 @@ CREATE TABLE attraction (
   taille_min_cm SMALLINT UNSIGNED NULL COMMENT 'Taille minimum (cm)',
   taille_max_cm SMALLINT UNSIGNED NULL COMMENT 'Taille maximum (cm)',
   age_accompagnement TINYINT UNSIGNED NULL COMMENT 'Âge jusqu''auquel un adulte doit accompagner',
-  billet_supplementaire TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Billet en supplément requis (Coastiality)',
+  billet_supplementaire BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Billet en supplément requis (Coastiality)',
   capacite_horaire SMALLINT UNSIGNED NULL COMMENT 'Capacité (personnes/heure)',
   duree_tour_s SMALLINT UNSIGNED NULL COMMENT 'Durée d''un tour (secondes)',
   annee_ouverture SMALLINT UNSIGNED NULL COMMENT 'Année d''ouverture',
@@ -109,12 +117,18 @@ CREATE TABLE type_infrastructure (
 CREATE TABLE infrastructure (
   id_lieu INT UNSIGNED NOT NULL COMMENT 'Identifiant hérité de LIEU',
   capacite_accueil SMALLINT UNSIGNED NULL COMMENT 'Capacité d''accueil (personnes)',
-  type_service ENUM('Libre-service','À table','Mixte') NULL COMMENT 'Mode de service en restauration',
   id_type_infrastructure INT UNSIGNED NOT NULL COMMENT 'Clé étrangère issue de CLASSER_INFRA',
   CONSTRAINT pk_infrastructure PRIMARY KEY (id_lieu),
   CONSTRAINT fk_infrastructure_id_lieu FOREIGN KEY (id_lieu) REFERENCES lieu (id_lieu) ON DELETE CASCADE,
   CONSTRAINT fk_infrastructure_id_type_infrastructure FOREIGN KEY (id_type_infrastructure) REFERENCES type_infrastructure (id_type_infrastructure)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Infrastructure de quartier ou d''hôtel (sous-type de LIEU)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Infrastructure de quartier ou d''hébergement (sous-type de LIEU)';
+
+CREATE TABLE restauration (
+  id_lieu INT UNSIGNED NOT NULL COMMENT 'Identifiant hérité de INFRASTRUCTURE',
+  type_service ENUM('Libre-service','À table','Mixte','Non renseigné') NOT NULL COMMENT 'Mode de service',
+  CONSTRAINT pk_restauration PRIMARY KEY (id_lieu),
+  CONSTRAINT fk_restauration_id_lieu FOREIGN KEY (id_lieu) REFERENCES infrastructure (id_lieu) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Point de restauration : restaurant, snack, bar (sous-type de INFRASTRUCTURE)';
 
 CREATE TABLE periode (
   id_periode INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant de la période',
@@ -308,7 +322,7 @@ CREATE TABLE collecte (
   CONSTRAINT fk_collecte_id_membre FOREIGN KEY (id_membre) REFERENCES membre_junior (id_membre),
   CONSTRAINT fk_collecte_id_lieu FOREIGN KEY (id_lieu) REFERENCES lieu (id_lieu),
   CONSTRAINT ck_collecte_1 CHECK (points_gagnes > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Points gagnés par un membre sur une attraction';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Points gagnés par un membre sur un lieu du programme';
 
 CREATE TABLE goodie (
   id_goodie INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du goodie',
@@ -320,26 +334,26 @@ CREATE TABLE goodie (
   CONSTRAINT ck_goodie_1 CHECK (points_requis > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Récompense à débloquer';
 
-CREATE TABLE type_chambre (
-  id_type_chambre INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du type de chambre',
-  libelle_type_chambre VARCHAR(50) NOT NULL COMMENT 'Libellé du type',
-  capacite_chambre TINYINT UNSIGNED NOT NULL COMMENT 'Nombre maximum de personnes',
-  CONSTRAINT pk_type_chambre PRIMARY KEY (id_type_chambre),
-  CONSTRAINT uq_type_chambre_libelle_type_chambre UNIQUE (libelle_type_chambre),
-  CONSTRAINT ck_type_chambre_1 CHECK (capacite_chambre >= 1)
+CREATE TABLE type_logement (
+  id_type_logement INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du type de logement',
+  libelle_type_logement VARCHAR(50) NOT NULL COMMENT 'Libellé du type',
+  capacite_logement TINYINT UNSIGNED NOT NULL COMMENT 'Nombre maximum de personnes',
+  CONSTRAINT pk_type_logement PRIMARY KEY (id_type_logement),
+  CONSTRAINT uq_type_logement_libelle_type_logement UNIQUE (libelle_type_logement),
+  CONSTRAINT ck_type_logement_1 CHECK (capacite_logement >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Catégorie d''unité louable (chambre, suite, tipi, emplacement caravane ou tente)';
 
-CREATE TABLE chambre (
-  id_chambre INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant de la chambre',
-  numero_chambre VARCHAR(10) NOT NULL COMMENT 'Numéro de chambre',
+CREATE TABLE logement (
+  id_logement INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du logement',
+  numero_logement VARCHAR(10) NOT NULL COMMENT 'Numéro du logement',
   etage TINYINT NULL COMMENT 'Étage',
-  id_hotel INT UNSIGNED NOT NULL COMMENT 'Clé étrangère issue de APPARTENIR',
-  id_type_chambre INT UNSIGNED NOT NULL COMMENT 'Clé étrangère issue de TYPER_CHAMBRE',
-  CONSTRAINT pk_chambre PRIMARY KEY (id_chambre),
-  CONSTRAINT uq_chambre_1 UNIQUE (id_hotel, numero_chambre),
-  CONSTRAINT fk_chambre_id_hotel FOREIGN KEY (id_hotel) REFERENCES hotel (id_hotel),
-  CONSTRAINT fk_chambre_id_type_chambre FOREIGN KEY (id_type_chambre) REFERENCES type_chambre (id_type_chambre)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Unité louable d''un hébergement';
+  id_hebergement INT UNSIGNED NOT NULL COMMENT 'Clé étrangère issue de APPARTENIR',
+  id_type_logement INT UNSIGNED NOT NULL COMMENT 'Clé étrangère issue de TYPER_LOGEMENT',
+  CONSTRAINT pk_logement PRIMARY KEY (id_logement),
+  CONSTRAINT uq_logement_1 UNIQUE (id_hebergement, numero_logement),
+  CONSTRAINT fk_logement_id_hebergement FOREIGN KEY (id_hebergement) REFERENCES hebergement (id_hebergement),
+  CONSTRAINT fk_logement_id_type_logement FOREIGN KEY (id_type_logement) REFERENCES type_logement (id_type_logement)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Unité louable d''un hébergement : chambre d''hôtel, tipi, emplacement de caravane ou de tente';
 
 CREATE TABLE sejour (
   id_sejour INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifiant du séjour',
@@ -365,11 +379,11 @@ CREATE TABLE ouvrir (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Un lieu est ouvert pendant des périodes';
 
 CREATE TABLE proposer (
-  id_infrastructure INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers INFRASTRUCTURE',
+  id_restauration INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers RESTAURATION',
   id_plat INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers PLAT',
   prix_plat DECIMAL(6,2) NOT NULL COMMENT 'Prix de vente (EUR)',
-  CONSTRAINT pk_proposer PRIMARY KEY (id_infrastructure, id_plat),
-  CONSTRAINT fk_proposer_id_infrastructure FOREIGN KEY (id_infrastructure) REFERENCES infrastructure (id_lieu) ON DELETE CASCADE,
+  CONSTRAINT pk_proposer PRIMARY KEY (id_restauration, id_plat),
+  CONSTRAINT fk_proposer_id_restauration FOREIGN KEY (id_restauration) REFERENCES restauration (id_lieu) ON DELETE CASCADE,
   CONSTRAINT fk_proposer_id_plat FOREIGN KEY (id_plat) REFERENCES plat (id_plat) ON DELETE CASCADE,
   CONSTRAINT ck_proposer_1 CHECK (prix_plat >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Un point de restauration propose des plats';
@@ -408,24 +422,24 @@ CREATE TABLE debloquer (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Un membre débloque des goodies';
 
 CREATE TABLE tarifer (
-  id_hotel INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers HOTEL',
-  id_type_chambre INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers TYPE_CHAMBRE',
+  id_hebergement INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers HEBERGEMENT',
+  id_type_logement INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers TYPE_LOGEMENT',
   prix_nuit DECIMAL(7,2) NOT NULL COMMENT 'Prix catalogue par nuit (EUR)',
-  CONSTRAINT pk_tarifer PRIMARY KEY (id_hotel, id_type_chambre),
-  CONSTRAINT fk_tarifer_id_hotel FOREIGN KEY (id_hotel) REFERENCES hotel (id_hotel) ON DELETE CASCADE,
-  CONSTRAINT fk_tarifer_id_type_chambre FOREIGN KEY (id_type_chambre) REFERENCES type_chambre (id_type_chambre) ON DELETE CASCADE,
+  CONSTRAINT pk_tarifer PRIMARY KEY (id_hebergement, id_type_logement),
+  CONSTRAINT fk_tarifer_id_hebergement FOREIGN KEY (id_hebergement) REFERENCES hebergement (id_hebergement) ON DELETE CASCADE,
+  CONSTRAINT fk_tarifer_id_type_logement FOREIGN KEY (id_type_logement) REFERENCES type_logement (id_type_logement) ON DELETE CASCADE,
   CONSTRAINT ck_tarifer_1 CHECK (prix_nuit >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Prix d''un type de chambre dans un hébergement';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Prix d''un type de logement dans un hébergement';
 
 CREATE TABLE occuper (
   id_sejour INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers SEJOUR',
-  id_chambre INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers CHAMBRE',
+  id_logement INT UNSIGNED NOT NULL COMMENT 'Clé étrangère vers LOGEMENT',
   prix_nuit_applique DECIMAL(7,2) NOT NULL COMMENT 'Prix par nuit appliqué (EUR)',
-  CONSTRAINT pk_occuper PRIMARY KEY (id_sejour, id_chambre),
+  CONSTRAINT pk_occuper PRIMARY KEY (id_sejour, id_logement),
   CONSTRAINT fk_occuper_id_sejour FOREIGN KEY (id_sejour) REFERENCES sejour (id_sejour) ON DELETE CASCADE,
-  CONSTRAINT fk_occuper_id_chambre FOREIGN KEY (id_chambre) REFERENCES chambre (id_chambre) ON DELETE CASCADE,
+  CONSTRAINT fk_occuper_id_logement FOREIGN KEY (id_logement) REFERENCES logement (id_logement) ON DELETE CASCADE,
   CONSTRAINT ck_occuper_1 CHECK (prix_nuit_applique >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Un séjour occupe une ou plusieurs chambres';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Un séjour occupe un ou plusieurs logements';
 
 -- ---------- Vues : données calculées, jamais stockées
 
@@ -461,13 +475,23 @@ CREATE VIEW v_restauration_typique AS
 SELECT DISTINCT l.id_lieu, l.nom_lieu, q.nom_quartier, pl.nom_plat
 FROM proposer p
 JOIN plat pl ON pl.id_plat = p.id_plat
-JOIN lieu l ON l.id_lieu = p.id_infrastructure
+JOIN lieu l ON l.id_lieu = p.id_restauration
 JOIN quartier q ON q.id_quartier = l.id_quartier
 WHERE pl.id_quartier_typique = l.id_quartier;
 
 -- ---------- Déclencheurs : règles que les cardinalités ne peuvent pas porter
 
 DELIMITER $$
+
+-- RG01 : la première langue enregistrée pour un employé est l'allemand
+CREATE TRIGGER trg_parler_bi BEFORE INSERT ON parler FOR EACH ROW
+BEGIN
+  IF (SELECT code_langue FROM langue WHERE id_langue = NEW.id_langue) <> 'DE'
+     AND NOT EXISTS (SELECT 1 FROM parler p JOIN langue l ON l.id_langue = p.id_langue
+                     WHERE p.id_employe = NEW.id_employe AND l.code_langue = 'DE') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG01 : enregistrer d''abord l''allemand pour cet employé';
+  END IF;
+END$$
 
 -- RG01 : l'allemand ne peut pas être retiré et il reste toujours au moins 2 langues
 CREATE TRIGGER trg_parler_bd BEFORE DELETE ON parler FOR EACH ROW
@@ -490,6 +514,21 @@ BEGIN
   SELECT code_langue INTO v_code FROM langue WHERE id_langue = OLD.id_langue;
   IF v_code = 'DE' AND NEW.id_langue <> OLD.id_langue THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG01 : l''allemand est obligatoire pour un employé';
+  END IF;
+END$$
+
+-- RG05 : héritage exclusif, un lieu est soit une attraction, soit une infrastructure
+CREATE TRIGGER trg_attraction_bi BEFORE INSERT ON attraction FOR EACH ROW
+BEGIN
+  IF EXISTS (SELECT 1 FROM infrastructure WHERE id_lieu = NEW.id_lieu) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG05 : ce lieu est déjà une infrastructure';
+  END IF;
+END$$
+
+CREATE TRIGGER trg_infrastructure_bi BEFORE INSERT ON infrastructure FOR EACH ROW
+BEGIN
+  IF EXISTS (SELECT 1 FROM attraction WHERE id_lieu = NEW.id_lieu) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG05 : ce lieu est déjà une attraction';
   END IF;
 END$$
 
@@ -521,7 +560,7 @@ BEGIN
   DECLARE v_stock INT;
   SELECT solde_points INTO v_solde FROM v_solde_junior WHERE id_membre = NEW.id_membre;
   SELECT points_requis, stock_goodie INTO v_requis, v_stock FROM goodie WHERE id_goodie = NEW.id_goodie;
-  IF v_solde < v_requis THEN
+  IF v_solde < GREATEST(v_requis, NEW.points_debites) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG15 : points insuffisants';
   END IF;
   IF v_stock = 0 THEN
@@ -530,9 +569,34 @@ BEGIN
   UPDATE goodie SET stock_goodie = stock_goodie - 1 WHERE id_goodie = NEW.id_goodie;
 END$$
 
--- RG11 : un matériel ne peut être loué que s'il est disponible et rendu
+-- RG07 : un point de restauration doit avoir un type de la catégorie Restauration
+CREATE TRIGGER trg_restauration_bi BEFORE INSERT ON restauration FOR EACH ROW
+BEGIN
+  IF (SELECT t.categorie_infrastructure FROM infrastructure i
+      JOIN type_infrastructure t ON t.id_type_infrastructure = i.id_type_infrastructure
+      WHERE i.id_lieu = NEW.id_lieu) <> 'Restauration' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG07 : cette infrastructure n''est pas un point de restauration';
+  END IF;
+END$$
+
+-- RG08 : un spectacle se joue dans une infrastructure de catégorie Spectacle
+CREATE TRIGGER trg_spectacle_bi BEFORE INSERT ON spectacle FOR EACH ROW
+BEGIN
+  IF (SELECT t.categorie_infrastructure FROM infrastructure i
+      JOIN type_infrastructure t ON t.id_type_infrastructure = i.id_type_infrastructure
+      WHERE i.id_lieu = NEW.id_infrastructure) <> 'Spectacle' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG08 : cette infrastructure n''accueille pas de spectacle';
+  END IF;
+END$$
+
+-- RG10 et RG11 : le matériel est remis par un point de location ; il doit être disponible et rendu
 CREATE TRIGGER trg_location_bi BEFORE INSERT ON location FOR EACH ROW
 BEGIN
+  IF (SELECT t.libelle_type_infrastructure FROM infrastructure i
+      JOIN type_infrastructure t ON t.id_type_infrastructure = i.id_type_infrastructure
+      WHERE i.id_lieu = NEW.id_point_location) <> 'Point de location' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG10 : le matériel est remis par un point de location';
+  END IF;
   IF (SELECT etat_materiel FROM materiel WHERE id_materiel = NEW.id_materiel) <> 'Disponible' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG11 : matériel indisponible';
   END IF;
@@ -541,7 +605,7 @@ BEGIN
   END IF;
 END$$
 
--- RG18 : une chambre ne peut pas être occupée par deux séjours qui se chevauchent
+-- RG18 : un logement ne peut pas être occupé par deux séjours qui se chevauchent
 CREATE TRIGGER trg_occuper_bi BEFORE INSERT ON occuper FOR EACH ROW
 BEGIN
   DECLARE v_arrivee DATE;
@@ -550,12 +614,12 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM occuper o
     JOIN sejour s ON s.id_sejour = o.id_sejour
-    WHERE o.id_chambre = NEW.id_chambre
+    WHERE o.id_logement = NEW.id_logement
       AND s.statut_sejour <> 'Annulé'
       AND s.date_arrivee < v_depart
       AND s.date_depart > v_arrivee
   ) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG18 : chambre déjà occupée sur ces dates';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RG18 : logement déjà occupé sur ces dates';
   END IF;
 END$$
 

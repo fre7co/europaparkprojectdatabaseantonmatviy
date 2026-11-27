@@ -1,8 +1,52 @@
 -- Europa-Park - données issues de europa-park-map-2026-web.pdf (saison HALLOWinter 2026)
 -- À exécuter après EuropaPark_MPD.sql.
+-- Réexécutable : vide toutes les tables puis recharge la carte (le jeu d'essai éventuel est aussi effacé).
 -- Noms repris en allemand, comme sur la carte.
 -- Les types d'attraction et d'infrastructure sont déduits des noms : à valider (voir classeur, feuille Catalogue carte).
+SET NAMES utf8mb4;
 USE europapark;
+
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE pays;
+TRUNCATE TABLE localite;
+TRUNCATE TABLE quartier;
+TRUNCATE TABLE hebergement;
+TRUNCATE TABLE lieu;
+TRUNCATE TABLE type_attraction;
+TRUNCATE TABLE ligne_transport;
+TRUNCATE TABLE attraction;
+TRUNCATE TABLE type_infrastructure;
+TRUNCATE TABLE infrastructure;
+TRUNCATE TABLE restauration;
+TRUNCATE TABLE periode;
+TRUNCATE TABLE spectacle;
+TRUNCATE TABLE seance;
+TRUNCATE TABLE plat;
+TRUNCATE TABLE employe;
+TRUNCATE TABLE langue;
+TRUNCATE TABLE job;
+TRUNCATE TABLE visiteur;
+TRUNCATE TABLE type_billet;
+TRUNCATE TABLE billet;
+TRUNCATE TABLE visite;
+TRUNCATE TABLE type_materiel;
+TRUNCATE TABLE materiel;
+TRUNCATE TABLE location;
+TRUNCATE TABLE membre_junior;
+TRUNCATE TABLE collecte;
+TRUNCATE TABLE goodie;
+TRUNCATE TABLE type_logement;
+TRUNCATE TABLE logement;
+TRUNCATE TABLE sejour;
+TRUNCATE TABLE ouvrir;
+TRUNCATE TABLE proposer;
+TRUNCATE TABLE parler;
+TRUNCATE TABLE affecter;
+TRUNCATE TABLE debloquer;
+TRUNCATE TABLE tarifer;
+TRUNCATE TABLE occuper;
+SET FOREIGN_KEY_CHECKS = 1;
+
 START TRANSACTION;
 
 INSERT INTO pays (id_pays, code_iso_pays, nom_pays) VALUES
@@ -46,7 +90,7 @@ INSERT INTO quartier (id_quartier, code_quartier, nom_quartier, type_quartier, w
   (20, 'KM', 'Königreich der Minimoys', 'Thématique', 1, NULL),
   (21, 'PT', 'Portugal', 'Pays', 0, 16);
 
-INSERT INTO hotel (id_hotel, nom_hotel, type_hebergement, nb_etoiles, superior, theme_hotel) VALUES
+INSERT INTO hebergement (id_hebergement, nom_hebergement, type_hebergement, nb_etoiles, superior, theme_hebergement) VALUES
   (1, 'Krønasår', 'Hôtel', 4, 1, 'The Museum-Hotel'),
   (2, 'Bell Rock', 'Hôtel', 4, 1, 'New England Hotel'),
   (3, 'Colosseo', 'Hôtel', 4, 1, NULL),
@@ -102,7 +146,7 @@ INSERT INTO ligne_transport (id_ligne, nom_ligne, mode_transport) VALUES
   (3, 'Monorail', 'Monorail');
 
 -- points_junior = 1 sur les lieux à badge JC : la valeur est une hypothèse, la carte ne la donne pas.
-INSERT INTO lieu (id_lieu, numero_carte, nom_lieu, wifi_lieu, reserve_clients_hotel, points_junior, id_quartier, id_hotel) VALUES
+INSERT INTO lieu (id_lieu, numero_carte, nom_lieu, wifi_lieu, reserve_residents, points_junior, id_quartier, id_hebergement) VALUES
   (1, 10, 'Euro-Tower', 0, 0, 1, 1, NULL),
   (2, 40, 'Eurosat – CanCan Coaster', 0, 0, NULL, 1, NULL),
   (3, 41, 'Eurosat Coastiality', 0, 0, NULL, 1, NULL),
@@ -414,145 +458,196 @@ INSERT INTO attraction (id_lieu, age_min, age_max, taille_min_cm, taille_max_cm,
   (217, NULL, 12, NULL, 140, NULL, 0, 4, NULL),
   (218, 4, NULL, 100, NULL, NULL, 0, 9, NULL);
 
-INSERT INTO infrastructure (id_lieu, type_service, id_type_infrastructure) VALUES
-  (6, 'Libre-service', 1),
-  (7, NULL, 4),
-  (8, NULL, 19),
-  (9, 'Libre-service', 2),
-  (10, 'Libre-service', 2),
-  (11, 'Libre-service', 2),
-  (12, NULL, 4),
-  (13, NULL, 4),
-  (14, 'À table', 1),
-  (15, NULL, 27),
-  (16, 'Libre-service', 3),
-  (17, NULL, 4),
-  (18, NULL, 9),
-  (26, 'Mixte', 1),
-  (27, 'Libre-service', 2),
-  (28, NULL, 4),
-  (29, NULL, 27),
-  (30, NULL, 27),
-  (31, NULL, 27),
-  (32, NULL, 6),
-  (33, 'À table', 1),
-  (34, 'Libre-service', 1),
-  (36, NULL, 7),
-  (37, NULL, 2),
-  (38, NULL, 5),
-  (39, NULL, 5),
-  (40, NULL, 5),
-  (41, NULL, 5),
-  (42, NULL, 5),
-  (43, NULL, 5),
-  (44, NULL, 5),
-  (45, NULL, 5),
-  (46, NULL, 5),
-  (47, NULL, 5),
-  (48, NULL, 5),
-  (49, NULL, 5),
-  (50, NULL, 5),
-  (51, NULL, 9),
-  (57, 'À table', 3),
-  (58, 'À table', 1),
-  (59, NULL, 4),
-  (60, NULL, 11),
-  (61, NULL, 8),
-  (70, 'Libre-service', 3),
-  (71, 'Libre-service', 1),
-  (72, NULL, 5),
-  (73, NULL, 2),
-  (74, NULL, 10),
-  (85, NULL, 4),
-  (86, NULL, 4),
-  (87, 'Libre-service', 3),
-  (88, NULL, 10),
-  (92, NULL, 19),
-  (93, 'Libre-service', 2),
-  (94, 'Libre-service', 2),
-  (95, 'Libre-service', 1),
-  (96, NULL, 4),
-  (97, NULL, 2),
-  (98, NULL, 8),
-  (99, NULL, 8),
-  (100, NULL, 10),
-  (106, NULL, 5),
-  (107, 'Libre-service', 3),
-  (108, NULL, 4),
-  (109, 'Libre-service', 3),
-  (110, NULL, 4),
-  (111, NULL, 4),
-  (112, 'Libre-service', 2),
-  (113, NULL, 5),
-  (114, NULL, 5),
-  (118, NULL, 4),
-  (119, NULL, 5),
-  (120, NULL, 4),
-  (121, NULL, 4),
-  (122, 'Libre-service', 1),
-  (123, NULL, 27),
-  (124, NULL, 27),
-  (125, 'Libre-service', 2),
-  (130, NULL, 4),
-  (131, NULL, 3),
-  (132, 'Libre-service', 2),
-  (133, NULL, 4),
-  (134, NULL, 4),
-  (135, NULL, 5),
-  (143, NULL, 2),
-  (144, 'Libre-service', 2),
-  (145, 'Libre-service', 3),
-  (146, NULL, 4),
-  (147, NULL, 8),
-  (154, 'Libre-service', 2),
-  (155, NULL, 4),
-  (156, 'Libre-service', 2),
-  (157, 'Libre-service', 3),
-  (158, NULL, 8),
-  (161, NULL, 6),
-  (162, 'Libre-service', 2),
-  (163, NULL, 1),
-  (164, NULL, 14),
-  (170, 'Libre-service', 1),
-  (171, NULL, 27),
-  (172, NULL, 12),
-  (176, NULL, 5),
-  (177, NULL, 2),
-  (178, 'Libre-service', 1),
-  (179, NULL, 4),
-  (181, NULL, 4),
-  (182, 'Libre-service', 3),
-  (183, NULL, 2),
-  (184, NULL, 13),
-  (186, NULL, 16),
-  (187, NULL, 16),
-  (188, NULL, 16),
-  (189, NULL, 16),
-  (190, NULL, 16),
-  (191, NULL, 17),
-  (192, NULL, 18),
-  (193, NULL, 17),
-  (194, NULL, 15),
-  (195, NULL, 15),
-  (196, NULL, 15),
-  (197, NULL, 13),
-  (198, NULL, 6),
-  (199, NULL, 15),
-  (200, NULL, 15),
-  (201, NULL, 15),
-  (203, 'Libre-service', 1),
-  (204, 'Libre-service', 2),
-  (206, NULL, 6),
-  (207, NULL, 6),
-  (213, 'Libre-service', 2),
-  (214, NULL, 19),
-  (215, NULL, 2),
-  (216, NULL, 4),
-  (219, NULL, 3),
-  (220, NULL, 3),
-  (221, 'À table', 1),
-  (222, NULL, 20),
-  (223, NULL, 20);
+INSERT INTO infrastructure (id_lieu, id_type_infrastructure) VALUES
+  (6, 1),
+  (7, 4),
+  (8, 19),
+  (9, 2),
+  (10, 2),
+  (11, 2),
+  (12, 4),
+  (13, 4),
+  (14, 1),
+  (15, 27),
+  (16, 3),
+  (17, 4),
+  (18, 9),
+  (26, 1),
+  (27, 2),
+  (28, 4),
+  (29, 27),
+  (30, 27),
+  (31, 27),
+  (32, 6),
+  (33, 1),
+  (34, 1),
+  (36, 7),
+  (37, 2),
+  (38, 5),
+  (39, 5),
+  (40, 5),
+  (41, 5),
+  (42, 5),
+  (43, 5),
+  (44, 5),
+  (45, 5),
+  (46, 5),
+  (47, 5),
+  (48, 5),
+  (49, 5),
+  (50, 5),
+  (51, 9),
+  (57, 3),
+  (58, 1),
+  (59, 4),
+  (60, 11),
+  (61, 8),
+  (70, 3),
+  (71, 1),
+  (72, 5),
+  (73, 2),
+  (74, 10),
+  (85, 4),
+  (86, 4),
+  (87, 3),
+  (88, 10),
+  (92, 19),
+  (93, 2),
+  (94, 2),
+  (95, 1),
+  (96, 4),
+  (97, 2),
+  (98, 8),
+  (99, 8),
+  (100, 10),
+  (106, 5),
+  (107, 3),
+  (108, 4),
+  (109, 3),
+  (110, 4),
+  (111, 4),
+  (112, 2),
+  (113, 5),
+  (114, 5),
+  (118, 4),
+  (119, 5),
+  (120, 4),
+  (121, 4),
+  (122, 1),
+  (123, 27),
+  (124, 27),
+  (125, 2),
+  (130, 4),
+  (131, 3),
+  (132, 2),
+  (133, 4),
+  (134, 4),
+  (135, 5),
+  (143, 2),
+  (144, 2),
+  (145, 3),
+  (146, 4),
+  (147, 8),
+  (154, 2),
+  (155, 4),
+  (156, 2),
+  (157, 3),
+  (158, 8),
+  (161, 6),
+  (162, 2),
+  (163, 1),
+  (164, 14),
+  (170, 1),
+  (171, 27),
+  (172, 12),
+  (176, 5),
+  (177, 2),
+  (178, 1),
+  (179, 4),
+  (181, 4),
+  (182, 3),
+  (183, 2),
+  (184, 13),
+  (186, 16),
+  (187, 16),
+  (188, 16),
+  (189, 16),
+  (190, 16),
+  (191, 17),
+  (192, 18),
+  (193, 17),
+  (194, 15),
+  (195, 15),
+  (196, 15),
+  (197, 13),
+  (198, 6),
+  (199, 15),
+  (200, 15),
+  (201, 15),
+  (203, 1),
+  (204, 2),
+  (206, 6),
+  (207, 6),
+  (213, 2),
+  (214, 19),
+  (215, 2),
+  (216, 4),
+  (219, 3),
+  (220, 3),
+  (221, 1),
+  (222, 20),
+  (223, 20);
+
+-- « Non renseigné » : la carte n'a pas d'icône de service pour ce point.
+INSERT INTO restauration (id_lieu, type_service) VALUES
+  (6, 'Libre-service'),
+  (9, 'Libre-service'),
+  (10, 'Libre-service'),
+  (11, 'Libre-service'),
+  (14, 'À table'),
+  (16, 'Libre-service'),
+  (26, 'Mixte'),
+  (27, 'Libre-service'),
+  (33, 'À table'),
+  (34, 'Libre-service'),
+  (37, 'Non renseigné'),
+  (57, 'À table'),
+  (58, 'À table'),
+  (70, 'Libre-service'),
+  (71, 'Libre-service'),
+  (73, 'Non renseigné'),
+  (87, 'Libre-service'),
+  (93, 'Libre-service'),
+  (94, 'Libre-service'),
+  (95, 'Libre-service'),
+  (97, 'Non renseigné'),
+  (107, 'Libre-service'),
+  (109, 'Libre-service'),
+  (112, 'Libre-service'),
+  (122, 'Libre-service'),
+  (125, 'Libre-service'),
+  (131, 'Non renseigné'),
+  (132, 'Libre-service'),
+  (143, 'Non renseigné'),
+  (144, 'Libre-service'),
+  (145, 'Libre-service'),
+  (154, 'Libre-service'),
+  (156, 'Libre-service'),
+  (157, 'Libre-service'),
+  (162, 'Libre-service'),
+  (163, 'Non renseigné'),
+  (170, 'Libre-service'),
+  (177, 'Non renseigné'),
+  (178, 'Libre-service'),
+  (182, 'Libre-service'),
+  (183, 'Non renseigné'),
+  (203, 'Libre-service'),
+  (204, 'Libre-service'),
+  (213, 'Libre-service'),
+  (215, 'Non renseigné'),
+  (219, 'Non renseigné'),
+  (220, 'Non renseigné'),
+  (221, 'À table');
 
 -- Dates de la saison à confirmer : elles ne figurent pas sur la carte.
 INSERT INTO periode (id_periode, libelle_periode, date_debut_periode, date_fin_periode) VALUES
@@ -792,7 +887,7 @@ INSERT INTO plat (id_plat, nom_plat, categorie_plat, id_quartier_typique) VALUES
   (7, 'Burger', 'Salé', NULL);
 
 -- Prix absents de la carte : 0.00 = à compléter.
-INSERT INTO proposer (id_infrastructure, id_plat, prix_plat) VALUES
+INSERT INTO proposer (id_restauration, id_plat, prix_plat) VALUES
   (10, 1, 0.00),
   (27, 2, 0.00),
   (94, 3, 0.00),
